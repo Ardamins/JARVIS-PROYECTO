@@ -1,12 +1,16 @@
-# voice/tts.py
+# voice/tts.py (Fish Audio - gratuito)
 import json
 import os
-import wave
-import winsound
 import tempfile
 from pathlib import Path
 
-from piper_tts import PiperVoice, SynthesisConfig
+from fishaudio import FishAudio
+from fishaudio.utils import save
+
+try:
+    from playsound import playsound
+except ImportError:
+    playsound = None
 
 
 class VozTTS:
@@ -15,34 +19,40 @@ class VozTTS:
         with open(base / config_path, "r", encoding="utf-8") as f:
             settings = json.load(f)
         voz_cfg = settings.get("voz", {})
-        self.modelo = base / voz_cfg.get("tts_modelo", "voice/modelos/es_ES-sharvard-medium.onnx")
 
-        if not self.modelo.exists():
-            raise FileNotFoundError(f"No encuentro el modelo TTS en {self.modelo}")
+        api_key = os.getenv("FISH_API_KEY") or voz_cfg.get("fish_api_key", "")
+        if not api_key:
+            raise ValueError("Falta la API Key de Fish Audio. Ponla en settings.json (voz.fish_api_key).")
 
-        # Cargar el modelo una sola vez (más eficiente que cargarlo en cada llamada)
-        self.voice = PiperVoice.load(str(self.modelo))
-
-        # Voz femenina (speaker 1 en es_ES-sharvard-medium)
-        self.speaker_id = 1
+        self.client = FishAudio(api_key=api_key)
+        self.modelo = "s2.1-pro-free"  # Modelo gratuito # Modelo gratuito
+        # ID de una voz femenina en español (puedes cambiarlo)
+        self.reference_id = voz_cfg.get("fish_voz_id", None)
+        self.speed = float(voz_cfg.get("velocidad_tts", 1.0))
 
     def hablar(self, texto: str):
-        """Genera audio con Piper y lo reproduce."""
         if not texto or not texto.strip():
             return
+        if playsound is None:
+            print("[TTS] Error: falta 'playsound'. Instala con: pip install playsound==1.2.2")
+            return
 
-        wav_path = None
+        mp3_path = None
         try:
-            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
-                wav_path = tmp.name
+            with tempfile.NamedTemporaryFile(suffix=".mp3", delete=False) as tmp:
+                mp3_path = tmp.name
 
-            with wave.open(wav_path, "wb") as wav_file:
-                config = SynthesisConfig(speaker_id=self.speaker_id)
-                self.voice.synthesize_wav(texto, wav_file, syn_config=config)
-
-            winsound.PlaySound(wav_path, winsound.SND_FILENAME)
+            # Generar audio (gratis con s3-pro-free)
+            audio = self.client.tts.convert(
+                text=texto,
+                model=self.modelo,
+                reference_id=self.reference_id,
+                speed=self.speed,
+            )
+            save(audio, mp3_path)
+            playsound(mp3_path)
         except Exception as e:
             print(f"[TTS] Error: {e}")
         finally:
-            if wav_path and os.path.exists(wav_path):
-                os.unlink(wav_path)
+            if mp3_path and os.path.exists(mp3_path):
+                os.unlink(mp3_path)
