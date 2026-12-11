@@ -1,0 +1,27 @@
+{
+  "api": {
+    "proveedor": "groq",
+    "base_url": "https://api.groq.com/openai/v1",
+    "modelo": "openai/gpt-oss-120b",
+    "api_key": "PEGA_TU_CLAVE_AQUI",
+    "max_tokens": 500,
+    "temperatura": 0.7
+  },
+  "voz": {
+    "stt_modelo": "base",
+    "tts_modelo": "voice/modelos/es_ES-sharvard-medium.onnx",
+    "velocidad_tts": 1.0
+  },
+  "aplicaciones": {
+    "vscode": "C:\\Ruta\\a\\Code.exe",
+    "intellij": "C:\\Ruta\\a\\idea64.exe",
+    "brave": "C:\\Ruta\\a\\brave.exe",
+    "terminal": "wt.exe",
+    "explorador": "explorer.exe"
+  },
+  "comandos_sistema": {
+    "apagar": "shutdown /s /t 60",
+    "reiniciar": "shutdown /r /t 60",
+    "cancelar_apagado": "shutdown /a"
+  }
+}
